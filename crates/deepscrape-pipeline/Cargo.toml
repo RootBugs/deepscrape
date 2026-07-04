@@ -1,0 +1,20 @@
+[package]
+name = "deepscrape-pipeline"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+deepscrape-core = { path = "../deepscrape-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+pest = "2"
+pest_derive = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls"] }
+futures = "0.3"
+base64 = "0.22"
+urlencoding = "2"

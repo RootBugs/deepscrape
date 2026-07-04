@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/deepscrape-core",
+    "crates/deepscrape-pipeline",
+    "crates/deepscrape-browser",
+    "crates/deepscrape-output",
+    "crates/deepscrape-discovery",
+    "crates/deepscrape-external",
+    "crates/deepscrape-ai",
+    "crates/deepscrape-crawl",
+    "crates/deepscrape-cli",
+]
+
+[workspace.package]
+version = "0.3.8"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+thiserror = "2"
+anyhow = "1"
+async-trait = "0.1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

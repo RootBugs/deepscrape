@@ -1,0 +1,31 @@
+[package]
+name = "deepscrape"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "deepscrape"
+path = "src/main.rs"
+
+[dependencies]
+deepscrape-core = { path = "../deepscrape-core" }
+deepscrape-pipeline = { path = "../deepscrape-pipeline" }
+deepscrape-browser = { path = "../deepscrape-browser" }
+deepscrape-output = { path = "../deepscrape-output" }
+deepscrape-discovery = { path = "../deepscrape-discovery" }
+deepscrape-external = { path = "../deepscrape-external" }
+deepscrape-ai = { path = "../deepscrape-ai" }
+deepscrape-crawl = { path = "../deepscrape-crawl" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+clap = { version = "4", features = ["derive", "string"] }
+clap_complete = "4"
+colored = "2"
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json"] }
+inquire = "0.7"
+htmd = "0.2"
