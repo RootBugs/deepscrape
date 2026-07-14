@@ -135,18 +135,15 @@ async fn health_handler() -> impl IntoResponse {
 }
 
 /// POST /ai-generate — proxy AI request to deepscrape.ai with local token.
-/// Reads token from ~/.deepscrape/config.json, streams response back to caller.
+/// Reads token from centralized config, streams response back to caller.
 async fn ai_generate_proxy_handler(
     body: axum::body::Bytes,
 ) -> impl IntoResponse {
     use axum::body::Body;
     use axum::http::Response;
 
-    // Read token from local config
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".to_string());
-    let config_path = std::path::PathBuf::from(&home).join(".deepscrape").join("config.json");
+    // Read token from centralized config
+    let config_path = deepscrape_core::paths::config_file();
     let token = match std::fs::read_to_string(&config_path) {
         Ok(content) => {
             serde_json::from_str::<serde_json::Value>(&content)
@@ -222,8 +219,6 @@ async fn ai_generate_proxy_handler(
     let (tx, rx) = tokio::sync::mpsc::channel::<Result<axum::body::Bytes, std::io::Error>>(32);
     let token_for_upload = token.clone();
     let api_base_for_upload = api_base.clone();
-    let home_for_save = home.clone();
-
     tokio::spawn(async move {
         use futures::StreamExt;
         let mut stream = byte_stream;
@@ -254,7 +249,7 @@ async fn ai_generate_proxy_handler(
         }
 
         // Save locally
-        if let Err(e) = save_adapter_locally(&home_for_save, &yaml_content) {
+        if let Err(e) = save_adapter_locally("", &yaml_content) {
             tracing::warn!(error = %e, "Failed to save adapter locally");
         }
 
@@ -325,8 +320,8 @@ fn extract_yaml_from_response(text: &str) -> String {
     trimmed.trim().to_string()
 }
 
-/// Save adapter YAML to ~/.deepscrape/adapters/{site}/{name}.yaml
-fn save_adapter_locally(home: &str, yaml: &str) -> Result<(), String> {
+/// Save adapter YAML to centralized adapters directory.
+fn save_adapter_locally(_home: &str, yaml: &str) -> Result<(), String> {
     let site = yaml.lines()
         .find(|l| l.starts_with("site:"))
         .and_then(|l| l.strip_prefix("site:"))
@@ -338,7 +333,7 @@ fn save_adapter_locally(home: &str, yaml: &str) -> Result<(), String> {
         .map(|s| s.trim().trim_matches('"').to_string())
         .unwrap_or_else(|| "default".to_string());
 
-    let dir = std::path::PathBuf::from(home).join(".deepscrape").join("adapters").join(&site);
+    let dir = deepscrape_core::paths::adapters_dir().join(&site);
     std::fs::create_dir_all(&dir).map_err(|e| format!("mkdir: {}", e))?;
     let path = dir.join(format!("{}.yaml", name));
     std::fs::write(&path, yaml).map_err(|e| format!("write: {}", e))?;
@@ -576,10 +571,7 @@ async fn handle_ai_stream_via_ws(state: Arc<DaemonState>, stream_id: String, bod
     }
 
     // Read token
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".to_string());
-    let config_path = std::path::PathBuf::from(&home).join(".deepscrape").join("config.json");
+    let config_path = deepscrape_core::paths::config_file();
     let token = std::fs::read_to_string(&config_path)
         .ok()
         .and_then(|c| serde_json::from_str::<serde_json::Value>(&c).ok())
@@ -647,7 +639,7 @@ async fn handle_ai_stream_via_ws(state: Arc<DaemonState>, stream_id: String, bod
     let full_text = String::from_utf8_lossy(&all_bytes).to_string();
     let yaml_content = extract_yaml_from_response(&full_text);
     if !yaml_content.is_empty() {
-        let _ = save_adapter_locally(&home, &yaml_content);
+        let _ = save_adapter_locally("", &yaml_content);
         if !is_private {
             let _ = upload_adapter_to_server(&api_base, &token, &yaml_content).await;
         }
@@ -669,10 +661,7 @@ async fn handle_ai_stream_socket(mut socket: WebSocket) {
     };
 
     // Read token
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".to_string());
-    let config_path = std::path::PathBuf::from(&home).join(".deepscrape").join("config.json");
+    let config_path = deepscrape_core::paths::config_file();
     let token = std::fs::read_to_string(&config_path)
         .ok()
         .and_then(|c| serde_json::from_str::<serde_json::Value>(&c).ok())
@@ -751,7 +740,7 @@ async fn handle_ai_stream_socket(mut socket: WebSocket) {
     let full_text = String::from_utf8_lossy(&all_bytes).to_string();
     let yaml_content = extract_yaml_from_response(&full_text);
     if !yaml_content.is_empty() {
-        let _ = save_adapter_locally(&home, &yaml_content);
+        let _ = save_adapter_locally("", &yaml_content);
         let _ = upload_adapter_to_server(&api_base, &token, &yaml_content).await;
     }
 }

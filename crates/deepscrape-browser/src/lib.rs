@@ -10,7 +10,7 @@ pub mod daemon;
 pub mod bridge;
 pub mod cdp;
 
-pub use bridge::BrowserBridge;
+pub use bridge::{launch_headless, BrowserBridge};
 pub use page::DaemonPage;
 pub use cdp::CdpPage;
 pub use daemon::Daemon;

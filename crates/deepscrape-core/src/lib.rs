@@ -8,6 +8,7 @@ mod registry;
 mod error;
 mod page;
 mod value_ext;
+pub mod paths;
 
 pub use strategy::Strategy;
 pub use args::{ArgDef, ArgType};

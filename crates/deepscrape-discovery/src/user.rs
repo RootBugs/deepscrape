@@ -3,10 +3,7 @@ use deepscrape_core::{CliError, Registry};
 use std::path::PathBuf;
 
 pub fn user_adapters_dir() -> PathBuf {
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home).join(".deepscrape").join("adapters")
+    deepscrape_core::paths::adapters_dir()
 }
 
 pub fn discover_user_adapters(registry: &mut Registry) -> Result<usize, CliError> {

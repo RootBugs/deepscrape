@@ -2,7 +2,7 @@
 
 use deepscrape_crawl::{Crawler, CrawlConfig, CrawlResult};
 
-pub fn run(
+pub async fn run(
     start_url: &str,
     depth: Option<u32>,
     max_pages: Option<usize>,
@@ -12,36 +12,32 @@ pub fn run(
     output: &str,
     sitemap: bool,
 ) -> Result<String, anyhow::Error> {
-    let rt = tokio::runtime::Runtime::new()?;
+    let config = CrawlConfig {
+        max_depth: depth.unwrap_or(2),
+        max_pages,
+        concurrency: concurrency.unwrap_or(5),
+        same_domain: true,
+        download_files: download,
+        download_dir: "downloads".to_string(),
+        file_extensions: vec![
+            "pdf".into(), "jpg".into(), "png".into(), "gif".into(),
+            "doc".into(), "docx".into(), "xls".into(), "xlsx".into(),
+        ],
+        extract_files: extract,
+        output_format: output.to_string(),
+        use_sitemap: sitemap,
+        ..Default::default()
+    };
 
-    rt.block_on(async {
-        let config = CrawlConfig {
-            max_depth: depth.unwrap_or(2),
-            max_pages,
-            concurrency: concurrency.unwrap_or(5),
-            same_domain: true,
-            download_files: download,
-            download_dir: "downloads".to_string(),
-            file_extensions: vec![
-                "pdf".into(), "jpg".into(), "png".into(), "gif".into(),
-                "doc".into(), "docx".into(), "xls".into(), "xlsx".into(),
-            ],
-            extract_files: extract,
-            output_format: output.to_string(),
-            use_sitemap: sitemap,
-            ..Default::default()
-        };
+    let crawler = Crawler::new(config);
+    let result = crawler.crawl(start_url).await?;
 
-        let crawler = Crawler::new(config);
-        let result = crawler.crawl(start_url).await?;
-
-        // Format output
-        match output {
-            "json" => Ok(serde_json::to_string_pretty(&result)?),
-            "yaml" => Ok(serde_yaml::to_string(&result)?),
-            _ => Ok(format_crawl_result_md(&result)),
-        }
-    })
+    // Format output
+    match output {
+        "json" => Ok(serde_json::to_string_pretty(&result)?),
+        "yaml" => Ok(serde_yaml::to_string(&result)?),
+        _ => Ok(format_crawl_result_md(&result)),
+    }
 }
 
 fn format_crawl_result_md(result: &CrawlResult) -> String {

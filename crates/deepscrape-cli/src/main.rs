@@ -185,35 +185,33 @@ fn build_cli(registry: &Registry, external_clis: &[ExternalCli]) -> Command {
     app
 }
 
-/// Migrate legacy ~/.opencli-rs directory to ~/.deepscrape
+/// Migrate legacy ~/.opencli-rs directory to new platform-specific location.
 fn migrate_legacy_config() {
+    // Migrate from ~/.opencli-rs to new location
     let home = match std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")) {
         Ok(h) => h,
         Err(_) => return,
     };
     let old_dir = std::path::PathBuf::from(&home).join(".opencli-rs");
-    let new_dir = std::path::PathBuf::from(&home).join(".deepscrape");
-
-    if !old_dir.exists() {
-        return;
+    if old_dir.exists() {
+        let new_dir = deepscrape_core::paths::config_dir();
+        if let Err(e) = std::fs::create_dir_all(&new_dir) {
+            eprintln!("{}{}", t("⚠️  配置迁移失败: ", "⚠️  Config migration failed: "), e);
+            return;
+        }
+        if let Err(e) = copy_dir_recursive(&old_dir, &new_dir) {
+            eprintln!("{}{}", t("⚠️  配置迁移失败: ", "⚠️  Config migration failed: "), e);
+            return;
+        }
+        let _ = std::fs::remove_dir_all(&old_dir);
+        eprintln!("{}", t(
+            "✅ 已将配置从 ~/.opencli-rs 迁移到新位置",
+            "✅ Migrated config from ~/.opencli-rs to new location"
+        ));
     }
 
-    // Copy contents to new directory
-    if let Err(e) = copy_dir_recursive(&old_dir, &new_dir) {
-        eprintln!("{}{}", t("⚠️  配置迁移失败: ", "⚠️  Config migration failed: "), e);
-        return;
-    }
-
-    // Remove old directory
-    if let Err(e) = std::fs::remove_dir_all(&old_dir) {
-        eprintln!("{}{}", t("⚠️  无法删除旧配置目录: ", "⚠️  Cannot remove old config dir: "), e);
-        return;
-    }
-
-    eprintln!("{}", t(
-        "✅ 已将配置从 ~/.opencli-rs 迁移到 ~/.deepscrape",
-        "✅ Migrated config from ~/.opencli-rs to ~/.deepscrape"
-    ));
+    // Also migrate from legacy ~/.deepscrape if new location is different
+    deepscrape_core::paths::migrate_legacy_if_needed();
 }
 
 fn copy_dir_recursive(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
@@ -268,13 +266,7 @@ fn kill_process_on_port(port: u16) {
 }
 
 fn save_adapter(site: &str, name: &str, yaml: &str) {
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".to_string());
-    let dir = std::path::PathBuf::from(&home)
-        .join(".deepscrape")
-        .join("adapters")
-        .join(&site);
+    let dir = deepscrape_core::paths::adapters_dir().join(site);
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join(format!("{}.yaml", name));
     match std::fs::write(&path, yaml) {
@@ -687,7 +679,7 @@ async fn main() {
                 let sitemap = site_matches.get_flag("sitemap");
                 let format_str = site_matches.get_one::<String>("format").unwrap();
 
-                match commands::crawl::run(&url, depth, max_pages, concurrency, download, extract, format_str, sitemap) {
+                match commands::crawl::run(&url, depth, max_pages, concurrency, download, extract, format_str, sitemap).await {
                     Ok(output) => {
                         println!("{}", output);
                     }
@@ -710,7 +702,7 @@ async fn main() {
                 let download = site_matches.get_flag("download");
                 let extract_files = site_matches.get_flag("extract-files");
 
-                match commands::extract::run(&url, format_str, output_dir, download, extract_files) {
+                match commands::extract::run(&url, format_str, output_dir, download, extract_files).await {
                     Ok(output) => {
                         println!("{}", output);
                     }
@@ -737,7 +729,7 @@ async fn main() {
                 let naming = site_matches.get_one::<String>("naming").unwrap();
                 let extract = site_matches.get_flag("extract");
 
-                match commands::download::run(&url, output_dir, &file_types, depth, max_files, naming, extract) {
+                match commands::download::run(&url, output_dir, &file_types, depth, max_files, naming, extract).await {
                     Ok(output) => {
                         println!("{}", output);
                     }

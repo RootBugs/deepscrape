@@ -7,13 +7,8 @@ use crate::types::ExternalCli;
 const BUILTIN_EXTERNAL_CLIS: &str = include_str!("../resources/external-clis.yaml");
 
 /// Return the path to the user's external-clis.yaml override file.
-fn user_external_clis_path() -> PathBuf {
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home)
-        .join(".deepscrape")
-        .join("external-clis.yaml")
+fn user_external_clis_path() -> std::path::PathBuf {
+    deepscrape_core::paths::external_clis_file()
 }
 
 /// Load external CLI definitions from the embedded resource and optionally

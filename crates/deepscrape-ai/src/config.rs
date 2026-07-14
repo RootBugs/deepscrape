@@ -66,12 +66,9 @@ impl LlmConfig {
     }
 }
 
-/// Get the config file path: ~/.deepscrape/config.json
-pub fn config_path() -> PathBuf {
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home).join(".deepscrape").join("config.json")
+/// Get the config file path using centralized path resolution.
+pub fn config_path() -> std::path::PathBuf {
+    deepscrape_core::paths::config_file()
 }
 
 /// Load config from ~/.deepscrape/config.json

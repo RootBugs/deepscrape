@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use tracing::{debug, info};
 
 use crate::explore::detect_site_name;
-use crate::llm::generate_with_llm;
+use crate::llm::generate_with_best_available;
 
 fn is_chinese_locale() -> bool {
     for var in &["LANG", "LC_ALL", "LANGUAGE"] {
@@ -410,9 +410,9 @@ pub async fn generate_with_ai(
     // Step 2: Detect site name
     let site = detect_site_name(url);
 
-    // Step 3: Send to LLM via server API
+    // Step 3: Send to LLM (cloud with local fallback)
     eprintln!("{}", if is_chinese_locale() { "🤖 正在发送至 AI 分析..." } else { "🤖 Sending to AI for analysis..." });
-    let yaml = generate_with_llm(token, &captured, goal, &site).await?;
+    let yaml = generate_with_best_available(Some(token), &captured, goal, &site).await?;
 
     // Step 4: Force site and name fields to match our detected values
     let mut fixed_yaml = yaml.clone();

@@ -209,4 +209,12 @@ impl CliError {
             source: None,
         }
     }
+
+    pub fn http(msg: impl Into<String>) -> Self {
+        Self::Http {
+            message: msg.into(),
+            suggestions: vec![],
+            source: None,
+        }
+    }
 }
